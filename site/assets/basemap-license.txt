@@ -1,0 +1,15 @@
+Local basemap for the Lao Zhuang food atlas
+
+Geographic data © OpenStreetMap contributors, licensed under the Open Database License (ODbL 1.0).
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Vector tile distribution by OpenFreeMap, using the © OpenMapTiles schema.
+https://openfreemap.org/
+https://openmaptiles.org/
+https://openfreemap.org/quick_start/
+https://openmaptiles.org/schema/
+
+This standalone GeoJSON extract (basemap.json) is distributed under ODbL 1.0. Source tile snapshot: OpenFreeMap 20261122_124456_pt, identified by https://tiles.openfreemap.org/planet on 10 December 2026. Roads, rail, rivers, lakes, urban and green land cover, and selected Chinese place and road names were clipped, generalized and quantized for local display. WGS84 longitude, latitude (decimal degrees). Bounding box: 103.51 E, 30.39 N to 104.31 E, 30.90 N, with higher street detail in Wenjiang. The food collection is maintained separately.
+
+Geometry properties: k names the map layer (urban, green, water, stream, street, rail, secondary, primary, highway, label). band names the source tile zoom level, not a display threshold. Labels have n (source name), rank (1 to 3, lower is more important), c (label class), and an optional angle (road orientation, degrees clockwise on north-up screen).

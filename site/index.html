@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f8f2">
+  <meta name="description" content="沿着真实街道，翻阅老庄收藏的美食店铺与点评，记下想吃的店，安排今天的两餐。">
+  <title>老庄食图 · 美食收藏地图</title>
+  <link rel="icon" href="./assets/brand.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="./assets/cover.webp">
+  <link rel="preload" as="fetch" href="./assets/places.json" crossorigin>
+  <link rel="stylesheet" href="./assets/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./assets/leaflet/leaflet.js"></script>
+  <script defer src="./data.js"></script>
+  <script defer src="./icons.js"></script>
+  <script defer src="./atlas-map.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body data-view="explore" data-pane="split">
+  <a class="skip" href="#search">跳到找店</a>
+  <header class="masthead">
+    <a class="brand" href="#explore" aria-label="老庄食图首页"><img src="./assets/brand.svg" width="40" height="40" alt=""><span>老庄食图</span></a>
+    <nav class="nav" aria-label="主导航">
+      <button type="button" data-view="explore" aria-current="page"><span data-icon="map"></span><span>逛地图</span></button>
+      <button type="button" data-view="saved"><span data-icon="bookmark"></span><span>想吃清单</span><span class="nav-count" id="savedCount" hidden></span></button>
+      <button type="button" data-view="plan"><span data-icon="calendar"></span><span>两餐计划</span></button>
+    </nav>
+    <button class="about-button icon-btn" data-action="about" type="button" aria-label="地图资料与来源" title="地图资料与来源"><span data-icon="info"></span></button>
+  </header>
+  <main class="workspace">
+    <aside id="explorer" class="explorer" aria-label="查找收藏店铺">
+      <div class="side-scroll" id="sideScroll">
+        <div class="editorial-cover">
+          <img src="./assets/cover.webp" width="1056" height="398" alt="" fetchpriority="high">
+          <div class="cover-copy">
+            <div class="cover-kicker"><span class="edition-line"></span><span id="edition">美食收藏手记</span></div>
+            <h1>今天去哪吃<span>？</span></h1>
+            <div class="cover-stats" id="coverStats">正在翻开收藏…</div>
+          </div>
+        </div>
+        <section class="discovery" id="discovery" aria-label="搜索和筛选">
+          <div class="searchbox">
+            <span data-icon="search"></span>
+            <input id="search" type="search" placeholder="搜店名、菜系、街道或点评" aria-label="搜索店名、菜系、街道或点评" autocomplete="off">
+            <button id="clearSearch" type="button" class="clear-search" aria-label="清空搜索" hidden><span data-icon="x"></span></button>
+            <kbd id="searchKey" aria-hidden="true">/</kbd>
+          </div>
+          <div class="filter-row"><div class="quick" id="quick" aria-label="菜系快捷筛选"></div><button type="button" id="moreFilters" class="filter-btn" data-action="filters" aria-label="更多筛选"><span data-icon="sliders"></span><span>筛选</span><i hidden></i></button></div>
+        </section>
+        <section class="collection-section" aria-label="店铺列表">
+          <div class="list-head">
+            <div class="list-title"><h2 id="listTitle">店铺索引</h2><span id="resultCount" class="result-count" role="status">—</span></div>
+            <label class="sort-control" id="sortControl"><span data-icon="sort"></span>
+              <select id="sort" aria-label="店铺排序">
+                <option value="distance">离温江中心最近</option><option value="score">老庄评分优先</option><option value="saved">最近收藏</option>
+              </select><span data-icon="down"></span>
+            </label>
+          </div>
+          <div id="context"></div>
+          <div id="planContent" hidden></div>
+          <div id="results" aria-label="店铺"></div>
+          <button id="moreResults" class="more-results" type="button" hidden>再看一些店</button>
+        </section>
+      </div>
+    </aside>
+    <section id="mapPane" class="map-pane" aria-label="交互美食地图">
+      <div id="map" role="region" aria-label="餐厅地图，可用方向键移动，用加减键缩放"></div>
+      <div class="map-actions">
+        <div class="place-chip"><span class="chip-icon" data-icon="pin"></span><span id="mapPlace">成都 · 温江</span></div>
+        <button id="mobileSearch" type="button" class="map-search" data-action="mobile-search" aria-label="在收藏中搜索"><span data-icon="search"></span></button>
+      </div>
+      <button type="button" id="pickButton" data-action="pick" class="pick-button"><span data-icon="dice"></span>帮我挑一家</button>
+      <div class="map-tools" aria-label="地图工具">
+        <button type="button" data-action="locate" title="按我的位置找店" aria-label="按我的位置找店"><span data-icon="locate"></span></button>
+        <button type="button" data-action="home-map" title="回到温江" aria-label="回到温江"><span data-icon="home"></span></button>
+        <span class="tool-line"></span>
+        <button type="button" data-action="zoom-in" title="放大" aria-label="放大地图"><span data-icon="plus"></span></button>
+        <button type="button" data-action="zoom-out" title="缩小" aria-label="缩小地图"><span data-icon="minus"></span></button>
+      </div>
+      <div class="map-foot">
+        <div class="map-legend" aria-label="地图图例"><span><i class="dot solo"></i>收藏店铺</span><b></b><span><i class="dot group"></i>多家相邻</span></div>
+        <button type="button" class="all-shops" data-action="fit"><span data-icon="frame"></span><span>查看全图</span></button>
+      </div>
+      <div class="map-credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><span id="vectorCredit"> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a></span></div>
+      <div id="mapNotice" class="map-notice" role="status" hidden></div>
+      <article id="detail" class="detail" aria-label="店铺详情" hidden></article>
+    </section>
+  </main>
+  <div class="mobile-switch"><button id="mobileSwitch" type="button" data-action="switch-pane"><span data-icon="expand"></span><span>展开地图</span></button></div>
+  <dialog id="modal" aria-labelledby="modalTitle"><form method="dialog"><button class="dialog-x icon-btn" aria-label="关闭弹窗"><span data-icon="x"></span></button></form><div id="modalBody"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
