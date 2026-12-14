@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -36,11 +37,26 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-def version_assets(out):
-    """Refresh just the files that changed, even in a WebView with a warm HTTP cache."""
+def prepare_web_page(out):
+    """Render the shell without waiting for stylesheets and load the app in one request."""
     page = out / "index.html"
     html = page.read_text(encoding="utf-8")
-    paths = [*out.glob("*.js"), out / "style.css", out / "assets" / "brand.svg",
+    for filename in ("assets/leaflet/leaflet.css", "style.css"):
+        sheet = (out / filename).read_text(encoding="utf-8")
+        if filename.startswith("assets/leaflet/"):
+            sheet = sheet.replace("url(images/", "url(./assets/leaflet/images/")
+        html = html.replace(f'<link rel="stylesheet" href="./{filename}">', f"<style>{sheet}</style>")
+
+    # Keep vendor JS separate, so it stays cached when the application changes.
+    tags = re.compile(r'<script defer src="\./([\w-]+\.js)"></script>')
+    sources = tags.findall(html)
+    if not sources or sources[-1] != "app.js":
+        raise ValueError("Check the application script order")
+    bundle = out / "atlas-client.js"
+    code = "\n".join((out / name).read_text(encoding="utf-8") for name in sources)
+    bundle.write_bytes(code.encode("utf-8"))
+    html = tags.sub(lambda m: '<script defer src="./atlas-client.js"></script>' if m[1] == "app.js" else "", html)
+    paths = [bundle, out / "assets" / "brand.svg",
              out / "assets" / "basemap.json", out / "assets" / "places.json"]
     for asset in paths:
         key = "./" + asset.relative_to(out).as_posix()
@@ -109,8 +125,8 @@ def assemble(snapshot, prior, out):
     places = out / "assets" / "places.json"
     places.write_text(encode(data), encoding="utf-8")
     shutil.copyfile(places, out / "assets" / "seed.json")
-    version_assets(out)
     offline_document(out)
+    prepare_web_page(out)
     (out / "sync-status.json").write_text(encode(status), encoding="utf-8")
     (out / ".nojekyll").touch()
     print(f"Verified {len(current)} places at {observed}, revision {revision[:12]}")

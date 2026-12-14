@@ -16,6 +16,7 @@ window.FoodCatalog = (() => {
   }
 
   function shortArea(name) {
+    if (name === "甘孜藏族自治州") return "甘孜州";
     return name ? name.replace(/(?:自治区|自治州|市|区|县)$/u, "") : "";
   }
 

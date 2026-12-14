@@ -7,8 +7,9 @@
   <meta name="description" content="翻开老庄的美食地图，按城市、菜系、营业时段和人均找店，看看老庄的点评，和朋友分享下一餐。">
   <title>老庄食图 · 美食收藏地图</title>
   <link rel="icon" href="./assets/brand.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="./assets/chengdu.webp">
-  <link id="dataset-places" rel="preload" as="fetch" href="./assets/places.json" crossorigin>
+  <link rel="preload" as="image" href="./assets/chengdu.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/cuisines.webp" fetchpriority="low">
+  <link id="dataset-places" rel="preload" as="fetch" href="./assets/places.json" crossorigin fetchpriority="high">
   <link id="dataset-basemap" rel="preload" as="fetch" href="./assets/basemap.json" crossorigin>
   <link rel="stylesheet" href="./assets/leaflet/leaflet.css">
   <link rel="stylesheet" href="./style.css">
@@ -69,7 +70,9 @@
         </div>
         <div id="context"></div>
         <div id="planContent" hidden></div>
-        <div id="results" aria-label="店铺"></div>
+        <div id="results" aria-label="店铺">
+          <div class="loading-rows" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
         <button id="moreResults" class="more-results" type="button" hidden>再看一些店</button>
       </section>
     </div>

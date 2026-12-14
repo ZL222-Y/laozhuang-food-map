@@ -20,14 +20,17 @@
     "串串": [13, "skewer"], "海鲜": [14, "fish"], "粤菜": [15, "bowl"], "家常小馆": [16, "bowl"],
     "甜品": [17, "cup"], "东南亚": [18, "bowl"], "农家乐": [19, "bowl"], "西餐": [16, "cutlery"]
   };
-  const dishOf = p => dishes[p.categories[0]] || [16, "bowl"];
-  // Center the corresponding painted dish in its cell of the illustrated menu.
+  const dishOf = p => Object.hasOwn(dishes, p.categories[0]) ? dishes[p.categories[0]] : [16, "bowl"];
+  // Centres and square crops in the 900 x 720 illustration, in source pixels.
   const positions = [
-    [0, 2.6], [25.7, 2.4], [50.1, 2.8], [74.5, 2.4], [99.6, 2.4],
-    [.2, 35], [25.5, 35], [49.9, 35], [74.2, 35], [99.3, 35],
-    [0, 66.7], [25, 66.7], [48.7, 67.8], [73.7, 65.9], [99.4, 67.2],
-    [0, 100], [25, 100], [48.2, 100], [73.2, 100], [99, 100]
-  ];
+    [95,109,185], [275,108,173], [449,108,174], [626,106,179], [807,108,180],
+    [93,271,178], [272,275,176], [450,275,179], [623,271,172], [804,273,180],
+    [92,450,184], [266,449,154], [437,450,184], [621,450,181], [805,450,185],
+    [92,628,184], [268,628,167], [440,626,174], [615,628,176], [802,627,186]
+  ].map(([x,y,size]) => {
+    const pos = (mid, length) => ((mid-size/2)*100/(length-size)).toFixed(3) + "%";
+    return `background-position:${pos(x,900)} ${pos(y,720)};background-size:${90000/size}% ${72000/size}%`;
+  });
   const wants = new Set();
   const today = () => FoodHours.localDay().date.toISOString().slice(0, 10);
   const emptyPlan = () => ({ date: today(), lunch: null, dinner: null });
@@ -137,8 +140,7 @@
 
   function categoryTile(p) {
     const index = /抄手|馄饨|水饺|钟饺/.test(p.name) ? 2 : dishOf(p)[0];
-    const [x, y] = positions[index];
-    return `<span class="category-tile" aria-hidden="true" style="background-position:${x}% ${y}%"></span>`;
+    return `<span class="category-tile" aria-hidden="true" style="${positions[index]}"></span>`;
   }
 
   function scope() {
