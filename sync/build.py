@@ -11,6 +11,11 @@ import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+if __package__:
+    from .offline import offline_document
+else:
+    from offline import offline_document
+
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_URL = "https://zl222-y.github.io/laozhuang-food-map/"
 
@@ -29,6 +34,19 @@ def records(snapshot):
 
 def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def version_assets(out):
+    """Refresh just the files that changed, even in a WebView with a warm HTTP cache."""
+    page = out / "index.html"
+    html = page.read_text(encoding="utf-8")
+    paths = [*out.glob("*.js"), out / "style.css", out / "assets" / "brand.svg",
+             out / "assets" / "basemap.json", out / "assets" / "places.json"]
+    for asset in paths:
+        key = "./" + asset.relative_to(out).as_posix()
+        version = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+        html = html.replace(f'"{key}"', f'"{key}?v={version}"')
+    page.write_text(html, encoding="utf-8")
 
 
 def previous_snapshot(directory):
@@ -91,6 +109,8 @@ def assemble(snapshot, prior, out):
     places = out / "assets" / "places.json"
     places.write_text(encode(data), encoding="utf-8")
     shutil.copyfile(places, out / "assets" / "seed.json")
+    version_assets(out)
+    offline_document(out)
     (out / "sync-status.json").write_text(encode(status), encoding="utf-8")
     (out / ".nojekyll").touch()
     print(f"Verified {len(current)} places at {observed}, revision {revision[:12]}")

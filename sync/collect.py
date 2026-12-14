@@ -375,41 +375,69 @@ async def full_detail(page, source, p, term, stats):
         p["lng"],p["lat"]=lng,lat
 
 
+DISTRICT_MAPS = {"成都市": "510100", "宜宾市": "511500", "武汉市": "420100", "海口市": "460100"}
+
+
+def geographic_features(adcode, cache):
+    # Download the public boundary once per city. All point tests happen locally.
+    if adcode not in cache:
+        uri = "https://geo.datav.aliyun.com/areas_v3/bound/" + adcode + ".json"
+        try:
+            with urlopen(uri, timeout=5) as response:
+                data = json.load(response)
+            cache[adcode] = data.get("features", []) if isinstance(data, dict) else []
+        except (OSError, ValueError):
+            cache[adcode] = []
+    return cache[adcode]
+
+
+def district_for(point, features):
+    x, y = point["lng"], point["lat"]
+
+    def inside(ring):
+        crossings = sum((a[1] > y) != (b[1] > y) and
+                        x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]
+                        for a, b in zip(ring, ring[1:] + ring[:1]))
+        return crossings % 2 == 1
+
+    for feature in features:
+        geometry = feature.get("geometry") or {}
+        if geometry.get("type") not in ("Polygon", "MultiPolygon"):
+            continue
+        coords = geometry.get("coordinates", [])
+        polygons = coords if geometry["type"] == "MultiPolygon" else [coords]
+        if any(poly and inside(poly[0]) and not any(inside(hole) for hole in poly[1:])
+               for poly in polygons):
+            return feature["properties"].get("name", "")
+    return ""
+
+
 def city_info(p, code, old, cache):
-    same_point=old and abs(old.get("lng",-999)-p["lng"])<0.00001 and abs(old.get("lat",-999)-p["lat"])<0.00001
-    city=CITY_NAMES.get(code,CITY_NAMES.get(code[:4],""))
-    district=old.get("district","") if same_point else ""
-    if city:
-        return city,district
-    if same_point and old.get("city"):
-        return old["city"],district
-    if not code and p["area"].endswith("市"):
-        return p["area"],""
-    # Geographic reference only; neither tourist nor restaurant coordinates are sent.
-    def geo(ad):
-        if ad not in cache:
-            uri="https://geo.datav.aliyun.com/areas_v3/bound/"+ad+".json"
-            try:
-                with urlopen(uri,timeout=4) as resp:
-                    cache[ad]=json.load(resp).get("features",[])
-            except (OSError,ValueError):
-                cache[ad]=[]
-        return cache[ad]
-    if re.fullmatch(r"\d{6}",code):
-        prefix=code[:4]+"00" if code[2:4]!="90" else code
-        features=geo(prefix)
-        return (features[0]["properties"].get("name","") if features else ""),district
-    if 103.45<=p["lng"]<=104.7 and 30.05<=p["lat"]<=31.45:
-        def inside(ring):
-            x,y=p["lng"],p["lat"]
-            return sum((a[1]>y)!=(b[1]>y) and x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]
-                       for a,b in zip(ring,ring[1:]+ring[:1]))%2==1
-        for rec in geo("510100_full"):
-            geom=rec["geometry"]
-            polys=geom["coordinates"] if geom["type"]=="MultiPolygon" else [geom["coordinates"]]
-            if any(inside(poly[0]) and not any(inside(h) for h in poly[1:]) for poly in polys):
-                return "成都市",rec["properties"].get("name","")
-    return "",""
+    same_point = (old and abs(old.get("lng", -999) - p["lng"]) < 0.00001
+                  and abs(old.get("lat", -999) - p["lat"]) < 0.00001)
+    city = CITY_NAMES.get(code, CITY_NAMES.get(code[:4], ""))
+    if not city and same_point:
+        city = old.get("city", "")
+    if not city and not code and p["area"].endswith("市"):
+        city = p["area"]
+    if not city and re.fullmatch(r"\d{6}", code):
+        prefix = code[:4] + "00" if code[2:4] != "90" else code
+        features = geographic_features(prefix, cache)
+        if features:
+            city = features[0]["properties"].get("name", "")
+
+    if city and p["area"] not in ("", "外地", "其他", city):
+        return city, ""
+    if same_point and city == old.get("city") and old.get("district"):
+        return city, old["district"]
+    if city in DISTRICT_MAPS:
+        boundary = geographic_features(DISTRICT_MAPS[city] + "_full", cache)
+        return city, district_for(p, boundary)
+    if not city and 103.45 <= p["lng"] <= 104.7 and 30.05 <= p["lat"] <= 31.45:
+        district = district_for(p, geographic_features("510100_full", cache))
+        if district:
+            return "成都市", district
+    return city, ""
 
 
 async def launch(pw):

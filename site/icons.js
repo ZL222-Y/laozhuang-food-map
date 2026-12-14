@@ -1,6 +1,10 @@
 "use strict";
 window.FoodIcons = (() => {
   const drawings = {
+    share: '<path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M6.5 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5"/>',
+    link: '<path d="m9.8 14.2 4.4-4.4M11 6.2l1.6-1.6a4.9 4.9 0 1 1 6.8 6.8L17.8 13m-5.2 4.4-1.8 1.8a4.9 4.9 0 0 1-6.9-6.9l1.8-1.8"/>',
+    arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+    download: '<path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     x: '<path d="m6 6 12 12M18 6 6 18"/>',
     down: '<path d="m6.5 9 5.5 5.5L17.5 9"/>',
